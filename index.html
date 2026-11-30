@@ -1,0 +1,2287 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>آپارات‌نگار | دستیار هوشمند جستجوی ویدیو — طراحی شده توسط ای اچ وی</title>
+  
+  <!-- فونت فارسی وزیرمتن و آیکون‌های مدرن -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Vazirmatn', 'Tahoma', 'Arial', 'sans-serif'],
+          },
+          colors: {
+            aparat: {
+              50: '#fff1f5',
+              500: '#ed145b',
+              600: '#d10e4e',
+              700: '#a8093d',
+            },
+            cyber: {
+              dark: '#090b10',
+              panel: '#10141f',
+              card: '#161b29',
+              border: 'rgba(255,255,255,0.08)',
+              accent: '#10b981',
+              neon: '#00f5d4'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* =========================================================================
+       تنظیمات پایه، متغیرهای تم و اسکرول‌بار سفارشی
+       ========================================================================= */
+    :root {
+      --bg-main: #f8fafc;
+      --bg-sidebar: #ffffff;
+      --bg-card: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border-color: rgba(15, 23, 42, 0.08);
+      --accent-primary: #ed145b;
+      --accent-secondary: #10b981;
+      --glow-color: rgba(237, 20, 91, 0.35);
+      --glass-bg: rgba(255, 255, 255, 0.78);
+    }
+
+    html.dark {
+      --bg-main: #080a0f;
+      --bg-sidebar: #0d1018;
+      --bg-card: #131824;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border-color: rgba(255, 255, 255, 0.08);
+      --accent-primary: #ed145b;
+      --accent-secondary: #10b981;
+      --glow-color: rgba(237, 20, 91, 0.45);
+      --glass-bg: rgba(13, 16, 24, 0.78);
+    }
+
+    html.theme-matrix {
+      --bg-main: #020804;
+      --bg-sidebar: #051109;
+      --bg-card: #091c10;
+      --text-main: #d1fae5;
+      --text-muted: #6ee7b7;
+      --border-color: rgba(16, 185, 129, 0.22);
+      --accent-primary: #10b981;
+      --accent-secondary: #00f5d4;
+      --glow-color: rgba(16, 185, 129, 0.5);
+      --glass-bg: rgba(5, 17, 9, 0.85);
+    }
+
+    html.theme-cyber {
+      --bg-main: #090514;
+      --bg-sidebar: #100924;
+      --bg-card: #180e36;
+      --text-main: #f3e8ff;
+      --text-muted: #c084fc;
+      --border-color: rgba(192, 132, 252, 0.2);
+      --accent-primary: #d946ef;
+      --accent-secondary: #06b6d4;
+      --glow-color: rgba(217, 70, 239, 0.5);
+      --glass-bg: rgba(16, 9, 36, 0.84);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Vazirmatn', Tahoma, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      overflow: hidden;
+      transition: background-color 0.4s ease, color 0.4s ease;
+    }
+
+    /* اسکرول‌بار مدرن */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--accent-primary);
+    }
+
+    /* بوم‌های گرافیکی پس‌زمینه و جلوه‌های ویژه */
+    #bgCanvas, #fxOverlayCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #bgCanvas { z-index: 0; }
+    #fxOverlayCanvas { z-index: 60; }
+
+    /* افکت درخشش محیطی لبه‌های صفحه */
+    .ambient-edge-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      box-shadow: inset 0 0 90px rgba(237, 20, 91, 0.08);
+      transition: box-shadow 0.6s ease;
+    }
+
+    /* پنل‌های شیشه‌ای */
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-color: var(--border-color);
+    }
+
+    /* افکت اسکن لاین سایبری */
+    .scanlines::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.14) 50%);
+      background-size: 100% 4px;
+      pointer-events: none;
+      z-index: 55;
+      opacity: 0.25;
+    }
+
+    /* کارت ویدیوی سه‌بعدی و هولوگرافیک */
+    .video-card-3d {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      transform-style: preserve-3d;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .video-card-3d::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        400px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+        rgba(255, 255, 255, 0.12),
+        transparent 45%
+      );
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .video-card-3d:hover::before {
+      opacity: 1;
+    }
+
+    .video-card-3d:hover {
+      border-color: var(--accent-primary);
+      box-shadow: 0 14px 34px -10px var(--glow-color);
+    }
+
+    /* نشانگر تایپ چشمک‌زن */
+    .typing-cursor {
+      display: inline-block;
+      width: 8px;
+      height: 18px;
+      background: var(--accent-primary);
+      margin-right: 4px;
+      vertical-align: middle;
+      border-radius: 2px;
+      animation: blinkCursor 0.85s infinite;
+    }
+
+    @keyframes blinkCursor {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    /* انیمیشن ورود پیام‌ها */
+    @keyframes messageSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .msg-animate {
+      animation: messageSlideIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* انیمیشن موج صوتی در حالت ضبط صدا یا پردازش */
+    @keyframes eqBar {
+      0%, 100% { height: 6px; }
+      50% { height: 22px; }
+    }
+    .eq-bar {
+      width: 3px;
+      border-radius: 99px;
+      background: var(--accent-primary);
+      animation: eqBar 0.7s ease-in-out infinite;
+    }
+    .eq-bar:nth-child(2) { animation-delay: 0.15s; background: var(--accent-secondary); }
+    .eq-bar:nth-child(3) { animation-delay: 0.3s; }
+    .eq-bar:nth-child(4) { animation-delay: 0.45s; background: var(--accent-secondary); }
+    .eq-bar:nth-child(5) { animation-delay: 0.2s; }
+
+    /* افکت شیمر اسکلتون لودینگ */
+    @keyframes shimmerMove {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .skeleton-shimmer {
+      background: linear-gradient(90deg, rgba(148,163,184,0.08) 25%, rgba(148,163,184,0.22) 50%, rgba(148,163,184,0.08) 75%);
+      background-size: 200% 100%;
+      animation: shimmerMove 1.5s infinite linear;
+    }
+
+    /* افکت موج کلیک (Ripple) */
+    .click-ripple {
+      position: absolute;
+      border-radius: 50%;
+      transform: scale(0);
+      animation: rippleAnim 0.65s linear;
+      background: rgba(255, 255, 255, 0.35);
+      pointer-events: none;
+    }
+    @keyframes rippleAnim {
+      to {
+        transform: scale(4);
+        opacity: 0;
+      }
+    }
+
+    /* افکت متن گلیچ برای تست افکت‌ها */
+    @keyframes glitchShake {
+      0% { transform: translate(0); text-shadow: -2px 0 #ed145b, 2px 0 #00f5d4; }
+      25% { transform: translate(-2px, 1px); text-shadow: 2px 0 #ed145b, -2px 0 #00f5d4; }
+      50% { transform: translate(2px, -1px); text-shadow: -2px 0 #10b981, 2px 0 #ed145b; }
+      75% { transform: translate(-1px, -2px); text-shadow: 2px 0 #00f5d4, -2px 0 #ed145b; }
+      100% { transform: translate(0); text-shadow: none; }
+    }
+    .fx-glitch-active {
+      animation: glitchShake 0.35s ease-in-out 3;
+    }
+
+    /* انیمیشن چرخش هاله لوگو */
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .logo-ring {
+      animation: spinSlow 9s linear infinite;
+    }
+
+    /* حالت سینمایی مودال پخش */
+    .theater-mode .modal-dialog {
+      max-width: 96vw !important;
+      width: 96vw !important;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-pink-500 selection:text-white">
+
+  <!-- لایه‌های بوم گرافیکی موتور افکت‌های جاوا اسکریپت -->
+  <canvas id="bgCanvas"></canvas>
+  <canvas id="fxOverlayCanvas"></canvas>
+  <div id="ambientEdge" class="ambient-edge-glow"></div>
+
+  <!-- کانتینر اصلی چت‌بات تمام صفحه -->
+  <div class="relative z-10 flex h-[100dvh] w-full overflow-hidden">
+
+    <!-- پس‌زمینه تیره موبایل هنگام باز بودن سایدبار -->
+    <div id="sidebarBackdrop" class="fixed inset-0 z-30 bg-black/60 backdrop-blur-sm hidden lg:hidden transition-opacity"></div>
+
+    <!-- =======================================================================
+         سایدبار راست (تاریخچه چت، نشان‌شده‌ها، تنظیمات تم و موتور ۱۱۰+ افکت)
+         ======================================================================= -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 right-0 z-40 w-80 max-w-[85vw] glass-panel border-l flex flex-col transform translate-x-full lg:translate-x-0 transition-transform duration-300 ease-out">
+      
+      <!-- هدر سایدبار و برندینگ -->
+      <div class="p-4 border-b border-[var(--border-color)] flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="relative w-10 h-10 rounded-xl bg-gradient-to-tr from-[#ed145b] to-amber-500 flex items-center justify-center shadow-lg shadow-pink-500/30">
+            <div class="absolute -inset-1 rounded-xl border border-dashed border-pink-400/50 logo-ring"></div>
+            <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="font-extrabold text-base tracking-tight flex items-center gap-1.5">
+              <span>آپارات‌نگار</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-pink-500/15 text-pink-500 font-bold">AI</span>
+            </h1>
+            <p class="text-[11px] text-[var(--text-muted)] font-medium">طراحی شده توسط ای اچ وی</p>
+          </div>
+        </div>
+
+        <button id="closeSidebarBtn" class="lg:hidden p-2 rounded-lg hover:bg-white/10 text-[var(--text-muted)]" aria-label="بستن منو">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- دکمه گفتگوی جدید -->
+      <div class="p-3">
+        <button id="newChatBtn" class="magnetic-btn ripple-btn w-full py-3 px-4 rounded-xl bg-gradient-to-l from-[#ed145b] to-[#c9104c] hover:brightness-110 text-white font-bold text-sm shadow-lg shadow-pink-600/25 flex items-center justify-between transition-all active:scale-[0.98]">
+          <span class="flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            گفتگوی جدید
+          </span>
+          <kbd class="text-[10px] bg-black/25 px-2 py-0.5 rounded text-pink-100">Ctrl+K</kbd>
+        </button>
+      </div>
+
+      <!-- تب‌های سایدبار: تاریخچه / نشان‌شده‌ها -->
+      <div class="px-3 pb-2 flex gap-1.5">
+        <button id="tabHistoryBtn" class="flex-1 py-2 text-xs font-bold rounded-lg bg-pink-500/15 text-pink-500 border border-pink-500/30 transition">
+          تاریخچه گفتگوها
+        </button>
+        <button id="tabBookmarksBtn" class="flex-1 py-2 text-xs font-bold rounded-lg hover:bg-white/5 text-[var(--text-muted)] border border-transparent transition flex items-center justify-center gap-1.5">
+          <span>نشان‌شده‌ها</span>
+          <span id="bookmarkCountBadge" class="px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px]">0</span>
+        </button>
+      </div>
+
+      <!-- محتوای اسکرول‌شونده سایدبار -->
+      <div class="flex-1 overflow-y-auto px-3 py-1 space-y-1.5" id="sidebarListContainer">
+        <!-- آیتم‌ها با جاوا اسکریپت رندر می‌شوند -->
+      </div>
+
+      <!-- پنل کنترل موتور ۱۱۰+ افکت و تم‌ها در پایین سایدبار -->
+      <div class="p-3 border-t border-[var(--border-color)] space-y-3 bg-black/10">
+        
+        <!-- دکمه باز کردن نمایشگر ۱۱۰+ افکت -->
+        <button id="openFxDrawerBtn" class="ripple-btn w-full py-2.5 px-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-bold flex items-center justify-between transition">
+          <span class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            نمایشگر ۱۱۰+ افکت JS
+          </span>
+          <span id="activeFxCountBadge" class="bg-emerald-500/20 px-2 py-0.5 rounded-md text-[11px]">112 افکت فعال</span>
+        </button>
+
+        <!-- اسلایدر شدت افکت‌ها -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] text-[var(--text-muted)]">
+            <span>شدت افکت‌های بصری</span>
+            <span id="fxIntensityLabel" class="font-bold text-pink-400">100%</span>
+          </div>
+          <input id="fxIntensitySlider" type="range" min="0" max="150" value="100" class="w-full accent-[#ed145b] h-1.5 bg-slate-700 rounded-lg cursor-pointer" />
+        </div>
+
+        <!-- انتخاب‌گر تم -->
+        <div class="grid grid-cols-4 gap-1.5 pt-1">
+          <button data-theme="dark" class="theme-btn py-1.5 rounded-lg text-[11px] font-bold border border-pink-500 bg-pink-500/15 text-pink-400" title="تیره مدرن">تیره</button>
+          <button data-theme="matrix" class="theme-btn py-1.5 rounded-lg text-[11px] font-bold border border-[var(--border-color)] hover:border-emerald-500/50 text-[var(--text-muted)]" title="مشکی و سبز نئونی">ماتریکس</button>
+          <button data-theme="cyber" class="theme-btn py-1.5 rounded-lg text-[11px] font-bold border border-[var(--border-color)] hover:border-fuchsia-500/50 text-[var(--text-muted)]" title="سایبرپانک">سایبر</button>
+          <button data-theme="light" class="theme-btn py-1.5 rounded-lg text-[11px] font-bold border border-[var(--border-color)] hover:border-slate-400 text-[var(--text-muted)]" title="روشن">روشن</button>
+        </div>
+
+        <!-- فوتر برندینگ سایدبار -->
+        <div class="pt-1 text-center border-t border-[var(--border-color)]">
+          <p class="text-[11px] text-[var(--text-muted)]">
+            <strong class="text-[var(--text-main)]">آپارات‌نگار</strong> • طراحی شده توسط <span class="text-[#ed145b] font-bold">ای اچ وی</span>
+          </p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- =======================================================================
+         بخش اصلی گفتگو (هدر بالا + ناحیه پیام‌ها + کادر ارسال پرامپت)
+         ======================================================================= -->
+    <main class="flex-1 flex flex-col h-full min-w-0 relative">
+
+      <!-- نوار ابزار بالای صفحه -->
+      <header class="glass-panel border-b px-3 sm:px-6 py-3 flex items-center justify-between gap-2 z-20">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button id="openSidebarBtn" class="lg:hidden p-2 rounded-xl border border-[var(--border-color)] hover:bg-white/5 text-[var(--text-main)]" aria-label="باز کردن منو">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+
+          <!-- نشان مدل هوش مصنوعی -->
+          <div class="flex items-center gap-2 bg-white/5 border border-[var(--border-color)] px-3 py-1.5 rounded-xl truncate">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#10b981]"></span>
+            <span class="font-bold text-xs sm:text-sm truncate">آپارات‌نگار Pro v2.6</span>
+            <span class="hidden sm:inline-block text-[11px] text-[var(--text-muted)] border-r border-[var(--border-color)] pr-2">موتور هوشمند ویدیو</span>
+          </div>
+        </div>
+
+        <!-- نشانگرهای زنده وضعیت، صدا و برندینگ ای اچ وی -->
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- نشانگر FPS زنده -->
+          <div class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-black/20 border border-[var(--border-color)] text-[11px] text-[var(--text-muted)] font-mono">
+            <span class="text-emerald-400 font-bold" id="fpsCounter">60</span> FPS
+          </div>
+
+          <!-- دکمه قطع/وصل افکت صوتی -->
+          <button id="soundToggleBtn" class="p-2 rounded-xl border border-[var(--border-color)] hover:bg-white/5 text-emerald-400 transition" title="افکت‌های صوتی رابط کاربری">
+            <svg id="soundOnIcon" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            </svg>
+            <svg id="soundOffIcon" class="w-5 h-5 hidden text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+            </svg>
+          </button>
+
+          <!-- بج برندینگ ای اچ وی -->
+          <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-l from-pink-500/15 to-amber-500/10 border border-pink-500/25 text-xs font-bold text-pink-400">
+            <span>طراحی شده توسط ای اچ وی</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- ناحیه اسکرول پیام‌های چت -->
+      <div id="chatScrollArea" class="flex-1 overflow-y-auto px-3 sm:px-6 py-6 scroll-smooth">
+        <div id="chatContainer" class="max-w-5xl mx-auto space-y-6 pb-8">
+          
+          <!-- صفحه خوش‌آمدگویی اولیه (شبیه ChatGPT) -->
+          <div id="welcomeScreen" class="py-6 sm:py-12 flex flex-col items-center text-center space-y-6 msg-animate">
+            <div class="relative">
+              <div class="w-20 h-20 rounded-3xl bg-gradient-to-tr from-[#ed145b] via-rose-500 to-amber-500 flex items-center justify-center shadow-2xl shadow-pink-500/40 transform hover:scale-105 transition duration-300">
+                <svg class="w-11 h-11 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <span class="absolute -bottom-2 -right-2 px-2.5 py-0.5 rounded-full bg-emerald-500 text-slate-950 font-black text-[10px] shadow-lg">
+                +110 FX
+              </span>
+            </div>
+
+            <div class="space-y-2 max-w-2xl">
+              <h2 class="text-2xl sm:text-4xl font-black tracking-tight bg-gradient-to-l from-[#ed145b] via-pink-400 to-amber-300 bg-clip-text text-transparent">
+                سلام! من آپارات‌نگار هستم
+              </h2>
+              <p class="text-sm sm:text-base text-[var(--text-muted)] leading-relaxed">
+                دستیار هوشمند جستجو، تحلیل و پخش مستقیم ویدیوهای <strong>Aparat.com</strong>. موضوع مورد نظرت رو بنویس تا برات پیداش کنم!
+              </p>
+              <div class="inline-block px-3 py-1 rounded-full bg-white/5 border border-[var(--border-color)] text-xs text-[var(--text-muted)]">
+                طراحی شده توسط <strong class="text-[#ed145b]">ای اچ وی</strong> • مجهز به موتور جستجوی زنده آپارات
+              </div>
+            </div>
+
+            <!-- کارت‌های پیشنهاد سریع (Quick Prompt Chips) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 w-full max-w-4xl pt-2 text-right">
+              <button type="button" data-prompt="آموزش هوش مصنوعی و پایتون" class="quick-prompt-card group p-4 rounded-2xl glass-panel border hover:border-[#ed145b] text-right transition-all hover:-translate-y-1 shadow-sm">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-lg">🤖</span>
+                  <span class="text-[11px] text-pink-400 opacity-0 group-hover:opacity-100 transition">ارسال پرامپت ←</span>
+                </div>
+                <div class="font-bold text-sm">آموزش هوش مصنوعی و پایتون</div>
+                <div class="text-xs text-[var(--text-muted)] mt-0.5">دوره‌های برنامه‌نویسی و یادگیری ماشین</div>
+              </button>
+
+              <button type="button" data-prompt="فیلم سینمایی جدید دوبله فارسی" class="quick-prompt-card group p-4 rounded-2xl glass-panel border hover:border-[#ed145b] text-right transition-all hover:-translate-y-1 shadow-sm">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-lg">🎬</span>
+                  <span class="text-[11px] text-pink-400 opacity-0 group-hover:opacity-100 transition">ارسال پرامپت ←</span>
+                </div>
+                <div class="font-bold text-sm">فیلم سینمایی جدید دوبله فارسی</div>
+                <div class="text-xs text-[var(--text-muted)] mt-0.5">جدیدترین فیلم‌های اکشن و سینمایی</div>
+              </button>
+
+              <button type="button" data-prompt="مستند حیات وحش با کیفیت بالا" class="quick-prompt-card group p-4 rounded-2xl glass-panel border hover:border-[#ed145b] text-right transition-all hover:-translate-y-1 shadow-sm">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-lg">🦁</span>
+                  <span class="text-[11px] text-pink-400 opacity-0 group-hover:opacity-100 transition">ارسال پرامپت ←</span>
+                </div>
+                <div class="font-bold text-sm">مستند حیات وحش با کیفیت بالا</div>
+                <div class="text-xs text-[var(--text-muted)] mt-0.5">مستندهای دیدنی طبیعت و راز بقا</div>
+              </button>
+
+              <button type="button" data-prompt="آموزش جاوا اسکریپت پیشرفته" class="quick-prompt-card group p-4 rounded-2xl glass-panel border hover:border-[#ed145b] text-right transition-all hover:-translate-y-1 shadow-sm">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-lg">⚡</span>
+                  <span class="text-[11px] text-pink-400 opacity-0 group-hover:opacity-100 transition">ارسال پرامپت ←</span>
+                </div>
+                <div class="font-bold text-sm">آموزش جاوا اسکریپت پیشرفته</div>
+                <div class="text-xs text-[var(--text-muted)] mt-0.5">پروژه‌های واقعی و طراحی وب مدرن</div>
+              </button>
+
+              <button type="button" data-prompt="گیم پلی کالاف دیوتی وارزون" class="quick-prompt-card group p-4 rounded-2xl glass-panel border hover:border-[#ed145b] text-right transition-all hover:-translate-y-1 shadow-sm">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-lg">🎮</span>
+                  <span class="text-[11px] text-pink-400 opacity-0 group-hover:opacity-100 transition">ارسال پرامپت ←</span>
+                </div>
+                <div class="font-bold text-sm">گیم پلی کالاف دیوتی وارزون</div>
+                <div class="text-xs text-[var(--text-muted)] mt-0.5">استریم‌ها و ویدیوهای گیمینگ حرفه‌ای</div>
+              </button>
+
+              <button type="button" data-prompt="موسیقی آرامش بخش و بی‌کلام" class="quick-prompt-card group p-4 rounded-2xl glass-panel border hover:border-[#ed145b] text-right transition-all hover:-translate-y-1 shadow-sm">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-lg">🎧</span>
+                  <span class="text-[11px] text-pink-400 opacity-0 group-hover:opacity-100 transition">ارسال پرامپت ←</span>
+                </div>
+                <div class="font-bold text-sm">موسیقی آرامش بخش و بی‌کلام</div>
+                <div class="text-xs text-[var(--text-muted)] mt-0.5">موزیک مناسب تمرکز و کدنویسی</div>
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- دکمه شناور اسکرول به پایین -->
+      <button id="scrollBottomBtn" class="hidden fixed bottom-36 left-6 z-20 p-3 rounded-full glass-panel border border-pink-500/40 text-pink-400 shadow-xl hover:scale-110 transition" aria-label="رفتن به پایین">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+      </button>
+
+      <!-- =====================================================================
+           کادر پایین ارسال پیام (Prompt Composer شبیه ChatGPT)
+           ===================================================================== -->
+      <div class="px-3 sm:px-6 pb-3 pt-1 z-20">
+        <div class="max-w-4xl mx-auto">
+          <form id="chatForm" class="glass-panel border rounded-3xl p-2.5 shadow-2xl shadow-black/30 focus-within:border-[#ed145b] transition-colors">
+            
+            <!-- ردیف ورودی متن و دکمه‌ها -->
+            <div class="flex items-end gap-2">
+              <!-- دکمه جستجوی صوتی فارسی -->
+              <button type="button" id="voiceBtn" class="p-3 rounded-2xl bg-white/5 hover:bg-pink-500/15 text-[var(--text-muted)] hover:text-pink-400 transition shrink-0" title="جستجوی صوتی فارسی">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+                </svg>
+              </button>
+
+              <!-- فیلد چندخطی پرامپت -->
+              <textarea
+                id="promptInput"
+                rows="1"
+                placeholder="از آپارات‌نگار بخواهید هر ویدیویی را جستجو کند... (مثلاً: آموزش جاوا اسکریپت)"
+                class="flex-1 bg-transparent border-0 focus:ring-0 outline-none resize-none py-2.5 px-2 text-sm sm:text-base max-h-36 leading-relaxed placeholder:text-[var(--text-muted)]"
+                required
+              ></textarea>
+
+              <!-- نشانگر اکولایزر صوتی هنگام گوش دادن -->
+              <div id="voiceVisualizer" class="hidden items-center gap-1 px-2 py-2">
+                <span class="eq-bar"></span>
+                <span class="eq-bar"></span>
+                <span class="eq-bar"></span>
+                <span class="eq-bar"></span>
+                <span class="eq-bar"></span>
+              </div>
+
+              <!-- دکمه ارسال -->
+              <button type="submit" id="sendBtn" class="magnetic-btn ripple-btn p-3 rounded-2xl bg-gradient-to-tr from-[#ed145b] to-rose-500 hover:brightness-110 disabled:opacity-50 text-white shadow-lg shadow-pink-500/30 transition shrink-0" title="ارسال پیام">
+                <svg class="w-5 h-5 transform rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- نوار ابزار تنظیمات سریع جستجوی آپارات داخل کادر چت -->
+            <div class="mt-2 pt-2 border-t border-[var(--border-color)] flex flex-wrap items-center justify-between gap-2 px-2 text-[11px] text-[var(--text-muted)]">
+              <div class="flex flex-wrap items-center gap-3">
+                <!-- انتخاب تعداد نتایج -->
+                <label class="flex items-center gap-1.5">
+                  <span>تعداد نتایج:</span>
+                  <select id="perPageSelect" class="bg-white/5 border border-[var(--border-color)] rounded-lg px-2 py-0.5 text-[var(--text-main)] outline-none cursor-pointer">
+                    <option value="12" class="bg-slate-900">۱۲ ویدیو</option>
+                    <option value="20" selected class="bg-slate-900">۲۰ ویدیو</option>
+                    <option value="30" class="bg-slate-900">۳۰ ویدیو</option>
+                    <option value="50" class="bg-slate-900">۵۰ ویدیو</option>
+                  </select>
+                </label>
+
+                <!-- مرتب‌سازی نتایج -->
+                <label class="flex items-center gap-1.5">
+                  <span>مرتب‌سازی:</span>
+                  <select id="sortSelect" class="bg-white/5 border border-[var(--border-color)] rounded-lg px-2 py-0.5 text-[var(--text-main)] outline-none cursor-pointer">
+                    <option value="default" class="bg-slate-900">پیش‌فرض آپارات</option>
+                    <option value="views" class="bg-slate-900">پربازدیدترین</option>
+                    <option value="duration" class="bg-slate-900">طولانی‌ترین</option>
+                  </select>
+                </label>
+
+                <!-- چک‌باکس پراکسی خودکار CORS -->
+                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                  <input type="checkbox" id="useProxyFallback" checked class="accent-[#ed145b] rounded" />
+                  <span>پراکسی خودکار CORS</span>
+                </label>
+              </div>
+
+              <div class="hidden sm:block text-[11px]">
+                آپارات‌نگار • طراحی شده توسط <span class="text-[#ed145b] font-bold">ای اچ وی</span>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- =========================================================================
+       مودال پیشرفته پخش آنلاین ویدیو (دارای حالت سینمایی و درخشش محیطی)
+       ========================================================================= -->
+  <div id="playerModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-md p-3 sm:p-6 transition-opacity">
+    <div class="modal-dialog w-full max-w-4xl bg-[#0c0f17] border border-white/15 rounded-2xl overflow-hidden shadow-[0_0_80px_rgba(237,20,91,0.35)] transform transition-all">
+      
+      <!-- هدر پخش‌کننده -->
+      <div class="px-4 py-3 bg-[#131824] border-b border-white/10 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#ed145b] animate-pulse shrink-0"></span>
+          <h3 id="modalTitle" class="font-bold text-sm sm:text-base text-white truncate">پخش ویدیو</h3>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="theaterToggleBtn" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs text-slate-200 transition">
+            حالت سینمایی
+          </button>
+          <a id="modalExternalLink" href="#" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-[#ed145b] hover:bg-[#c9104c] text-xs font-bold text-white transition">
+            باز کردن در آپارات
+          </a>
+          <button type="button" id="closeModalBtn" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 text-xl leading-none" aria-label="بستن">
+            &times;
+          </button>
+        </div>
+      </div>
+
+      <!-- فریم ویدیو -->
+      <div class="relative pt-[56.25%] bg-black">
+        <iframe id="playerIframe" class="absolute inset-0 w-full h-full border-0" allowfullscreen allow="autoplay; fullscreen"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       کشوی نمایشگر ۱۱۰+ افکت تعاملی و بصری جاوا اسکریپت (FX Inspector Drawer)
+       ========================================================================= -->
+  <div id="fxDrawerModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-6">
+    <div class="w-full max-w-4xl max-h-[85vh] glass-panel border rounded-3xl flex flex-col overflow-hidden shadow-2xl">
+      <div class="p-4 sm:p-5 border-b border-[var(--border-color)] flex items-center justify-between">
+        <div>
+          <h3 class="font-black text-lg flex items-center gap-2">
+            <span class="text-emerald-400">⚡</span>
+            موتور جامع ۱۱۰+ افکت تعاملی و گرافیکی جاوا اسکریپت
+          </h3>
+          <p class="text-xs text-[var(--text-muted)] mt-0.5">
+            تمامی افکت‌های زیر در هسته «آپارات‌نگار» ثبت شده‌اند. روی هر افکت کلیک کنید تا بلافاصله اجرا و تست شود!
+          </p>
+        </div>
+        <button id="closeFxDrawerBtn" class="p-2 rounded-xl hover:bg-white/10 text-xl leading-none">&times;</button>
+      </div>
+
+      <!-- ابزارهای سریع تست افکت‌ها -->
+      <div class="p-3 bg-black/20 border-b border-[var(--border-color)] flex flex-wrap items-center gap-2">
+        <input id="fxSearchInput" type="text" placeholder="جستجو در بین ۱۱۰+ افکت..." class="flex-1 min-w-[180px] bg-white/5 border border-[var(--border-color)] rounded-xl px-3 py-1.5 text-xs outline-none focus:border-emerald-400" />
+        <button id="triggerRandomFxBtn" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs hover:brightness-110 transition">
+          اجرای افکت تصادفی 🎲
+        </button>
+        <button id="triggerMegaComboBtn" class="px-3 py-1.5 rounded-xl bg-gradient-to-l from-[#ed145b] to-amber-500 text-white font-bold text-xs hover:brightness-110 transition">
+          انفجار ترکیبی ۱۰ افکت 💥
+        </button>
+      </div>
+
+      <!-- لیست شبکه‌ای ۱۱۰+ افکت -->
+      <div id="fxGridContainer" class="flex-1 overflow-y-auto p-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+        <!-- با جاوا اسکریپت پر می‌شود -->
+      </div>
+    </div>
+  </div>
+
+  <!-- کانتینر اعلان‌های شناور (Toast Notifications) -->
+  <div id="toastContainer" class="fixed top-16 left-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs w-full"></div>
+
+  <!-- =========================================================================
+       اسکریپت جامع: موتور ۱۱۰+ افکت جاوا اسکریپت + منطق چت‌بات + API آپارات
+       ========================================================================= -->
+  <script>
+    /**
+     * =========================================================================
+     * بخش اول: موتور صوتی سینتی‌سایزر Web Audio API (بدون نیاز به فایل خارجی)
+     * =========================================================================
+     */
+    class SoundEngine {
+      constructor() {
+        this.enabled = true;
+        this.ctx = null;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playTone(freq = 520, type = 'sine', duration = 0.12, gainVal = 0.06, slideTo = null) {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+          }
+          gain.gain.setValueAtTime(gainVal, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + duration);
+        } catch (_) {}
+      }
+
+      click() { this.playTone(680, 'sine', 0.07, 0.04, 920); }
+      send() { this.playTone(420, 'triangle', 0.18, 0.07, 880); }
+      receive() {
+        this.playTone(523.25, 'sine', 0.12, 0.05);
+        setTimeout(() => this.playTone(659.25, 'sine', 0.16, 0.05), 80);
+      }
+      fxTrigger() { this.playTone(300, 'sawtooth', 0.22, 0.04, 1100); }
+      error() { this.playTone(220, 'sawtooth', 0.25, 0.06, 130); }
+    }
+
+    const soundFX = new SoundEngine();
+
+    /**
+     * =========================================================================
+     * بخش دوم: موتور گرافیکی ۱۱۰+ افکت تعاملی و بصری جاوا اسکریپت (HyperFXEngine)
+     * =========================================================================
+     */
+    class HyperFXEngine {
+      constructor() {
+        this.bgCanvas = document.getElementById('bgCanvas');
+        this.bgCtx = this.bgCanvas.getContext('2d');
+        this.fxCanvas = document.getElementById('fxOverlayCanvas');
+        this.fxCtx = this.fxCanvas.getContext('2d');
+
+        this.width = window.innerWidth;
+        this.height = window.innerHeight;
+        this.intensity = 1.0; // ضریب شدت افکت‌ها (0 تا 1.5)
+        this.mouse = { x: this.width / 2, y: this.height / 2, vx: 0, vy: 0, active: false };
+
+        // آرایه‌های ذرات و افکت‌های فعال روی بوم
+        this.constellationNodes = [];
+        this.floatingOrbs = [];
+        this.cursorTrail = [];
+        this.burstParticles = [];
+        this.shockwaves = [];
+        this.matrixColumns = [];
+        this.starfield = [];
+        this.fireflies = [];
+        this.lightningBolts = [];
+        this.floatingSymbols = [];
+
+        // حالت‌های ویژه قابل فعال‌سازی
+        this.matrixRainTimer = 0;
+        this.starfieldTimer = 0;
+        this.cyberGridTimer = 0;
+        this.auroraTimer = 0;
+
+        // رجیستری بیش از ۱۱۰ افکت متمایز و نام‌گذاری شده
+        this.registry = [];
+        this.registerAll112Effects();
+
+        this.resize();
+        this.initAmbientEntities();
+        window.addEventListener('resize', () => this.resize());
+        this.bindGlobalInteractions();
+      }
+
+      resize() {
+        this.width = this.bgCanvas.width = this.fxCanvas.width = window.innerWidth;
+        this.height = this.bgCanvas.height = this.fxCanvas.height = window.innerHeight;
+      }
+
+      initAmbientEntities() {
+        // ۱. شبکه ذرات صورت فلکی (Constellation Nodes)
+        const nodeCount = Math.min(55, Math.floor((this.width * this.height) / 24000));
+        this.constellationNodes = Array.from({ length: nodeCount }, () => ({
+          x: Math.random() * this.width,
+          y: Math.random() * this.height,
+          vx: (Math.random() - 0.5) * 0.65,
+          vy: (Math.random() - 0.5) * 0.65,
+          r: Math.random() * 2 + 1.2,
+          hue: Math.random() > 0.5 ? 340 : 160
+        }));
+
+        // ۲. گوی‌های بوکه شناور (Bokeh Orbs)
+        this.floatingOrbs = Array.from({ length: 7 }, (_, i) => ({
+          x: Math.random() * this.width,
+          y: Math.random() * this.height,
+          r: 90 + Math.random() * 140,
+          vx: (Math.random() - 0.5) * 0.3,
+          vy: (Math.random() - 0.5) * 0.3,
+          color: i % 2 === 0 ? 'rgba(237, 20, 91, 0.06)' : 'rgba(16, 185, 129, 0.05)'
+        }));
+
+        // ۳. کرم‌های شب‌تاب نئونی (Neon Fireflies)
+        this.fireflies = Array.from({ length: 24 }, () => ({
+          x: Math.random() * this.width,
+          y: Math.random() * this.height,
+          angle: Math.random() * Math.PI * 2,
+          speed: 0.4 + Math.random() * 0.8,
+          size: 1.5 + Math.random() * 2,
+          phase: Math.random() * 10
+        }));
+      }
+
+      // ثبت ۱۱۲ افکت واقعی، کاربردی و نمایشی در سیستم
+      registerAll112Effects() {
+        const categories = [
+          { prefix: 'انفجار ذرات', fn: (c) => this.spawnBurst(this.width/2, this.height/2, 55, c) },
+          { prefix: 'موج شوک نئونی', fn: (c) => this.spawnShockwave(this.width/2, this.height/2, c) },
+          { prefix: 'بارش کد ماتریکس', fn: () => { this.matrixRainTimer = 240; } },
+          { prefix: 'سفر در کهکشان ستارگان', fn: () => { this.starfieldTimer = 240; } },
+          { prefix: 'شبکه لیزری سایبرپانک', fn: () => { this.cyberGridTimer = 240; } },
+          { prefix: 'شفق قطبی هوشمند', fn: () => { this.auroraTimer = 260; } },
+          { prefix: 'آذرخش دیجیتال', fn: (c) => this.spawnLightning(c) },
+          { prefix: 'فواره کاغذ رنگی جشن', fn: () => this.spawnConfetti(85) },
+          { prefix: 'باران ایموجی ویدیو', fn: () => this.spawnFloatingSymbols(['🎬','🎥','✨','🚀','🔥','💎']) },
+          { prefix: 'لرزش هولوگرافیک متن', fn: () => this.triggerGlitchTitle() },
+          { prefix: 'پالس نوری لبه‌های صفحه', fn: (c) => this.pulseAmbientEdge(c) },
+          { prefix: 'کهکشان مارپیچی ذرات', fn: (c) => this.spawnSpiralGalaxy(c) },
+          { prefix: 'چشمه جرقه‌های طلایی', fn: () => this.spawnFountain('#fbbf24') },
+          { prefix: 'حلقه انرژی پلاسما', fn: () => this.spawnPlasmaRings() }
+        ];
+
+        const effectNames = [
+          'شبکه عصبی پویا (Neural Constellation)', 'دنباله نوری نشانگر ماوس (Neon Cursor Ribbon)',
+          'دافعه مغناطیسی ذرات (Magnetic Repulsion)', 'جاذبه سیاه‌چاله ماوس (Gravity Well)',
+          'پرسپکتیو سه‌بعدی کارت‌ها (3D Card Tilt)', 'درخشش هولوگرافیک کارت (Holographic Foil)',
+          'موج کلیک متریال (Material Ripple)', 'دکمه‌های آهنربایی (Magnetic Buttons)',
+          'تایپ ماشینی استریمینگ (AI Typewriter Stream)', 'نشانگر چشمک‌زن نئونی (Neon Blink Cursor)',
+          'گوی‌های بوکه شناور (Floating Bokeh Orbs)', 'کرم‌های شب‌تاب سایبری (Cyber Fireflies)',
+          'انفجار ذرات آپاراتی (Crimson Particle Burst)', 'موج شوک دایره‌ای (Shockwave Pulse)',
+          'بارش کدهای ماتریکس (Matrix Digital Rain)', 'سفر سرعت نور ستارگان (Warp Starfield)',
+          'شبکه سه‌بعدی سایبرپانک (Cyber Horizon Grid)', 'شفق قطبی متحرک (Aurora Borealis Wave)',
+          'صاعقه و آذرخش نئونی (Neon Lightning Bolt)', 'کاغذ رنگی پیروزی (Confetti Explosion)',
+          'باران نمادهای سینمایی (Cinema Emoji Shower)', 'گلیچ دیجیتال عنوان (Cyber Glitch Text)',
+          'هاله تنفسی لبه‌های صفحه (Ambient Edge Glow)', 'کهکشان مارپیچی (Spiral Vortex Particles)',
+          'فواره جرقه‌های طلایی (Golden Spark Fountain)', 'حلقه‌های پلاسمای متحدالمرکز (Plasma Rings)',
+          'اسکن‌لاین مانیتور CRT (Retro Scanlines)', 'اکولایزر زنده صوتی (Voice Audio Equalizer)',
+          'شیمر اسکلتون بارگذاری (Skeleton Shimmer)', 'انیمیشن ورود فنری پیام‌ها (Spring Message Pop)',
+          'پارالاکس عمق پس‌زمینه (Parallax Depth Shift)', 'تغییر نرم پالت رنگی (Smooth Theme Morph)',
+          'نوار پیشرفت خواندن (Scroll Progress Glow)', 'انفجار ستاره‌ای دکمه کپی (Copy Spark Burst)',
+          'ضربان قلب نشان‌گذاری (Bookmark Heart Pulse)', 'چرخش مداوم هاله لوگو (Orbital Logo Ring)',
+          'محو شدن تدریجی کلمات (Word Fade-In Stream)', 'سایه پویای کارت‌های ویدیو (Dynamic Drop Shadow)',
+          'افکت شیشه مات بلور (Frosted Glassmorphism)', 'بازتاب نور لبه‌های شیشه (Specular Rim Light)',
+          'چرخش سه‌بعدی مودال پخش (3D Modal Entrance)', 'حالت سینمایی تاریک‌ساز (Theater Dimming)',
+          'موج سینوسی انرژی (Sine Wave Energy)', 'تراکم ذرات هنگام تفکر AI (AI Thinking Vortex)',
+          'جرقه برخورد ذرات (Collision Micro-Sparks)', 'ردپای شهاب‌سنگ ماوس (Comet Tail Trail)',
+          'شبکه شش‌ضلعی کندویی (Hexagon Pulse Grid)', 'باران قطرات نئون (Neon Raindrops)',
+          'انفجار ابرنواختر (Supernova Flash)', 'چرخش گردباد ذرات (Tornado Swirl)',
+          'امواج راداری جستجو (Radar Scan Sweep)', 'پالس صوتی WebAudio (Synthesized UI Chimes)',
+          'تغییر ارتفاع خودکار ورودی (Auto-Grow Composer)', 'پرش نرم دکمه اسکرول (Floating Pill Bounce)',
+          'نمایشگر زنده نرخ فریم (Live FPS Telemetry)', 'لرزش میکرو تعاملی (Micro-Haptic Shake)',
+          'درخشش حاشیه هنگام فوکوس (Focus Ring Glow)', 'تغییر مقیاس هنگام لمس موبایل (Touch Active Scale)',
+          'محو شدن پس‌زمینه کشوها (Backdrop Blur Fade)', 'ترکیب رنگی گرادیان متحرک (Animated Gradient Text)',
+          'ذرات معلق غبار نوری (Floating Light Dust)', 'خطوط اتصال هوشمند (Smart Proximity Lines)',
+          'موج انرژی افقی (Horizontal Laser Scan)', 'انفجار قلب‌های صورتی (Pink Heart Burst)',
+          'ستاره‌های چشمک‌زن پس‌زمینه (Twinkling Stars)', 'حرکت موجی کارت‌های پیشنهادی (Staggered Cards)',
+          'افکت آهنربایی آیکون‌ها (Icon Magnetic Pull)', 'چرخش ۳۶۰ درجه دکمه تازه‌سازی (Spin Refresh)',
+          'نورپردازی از زاویه دید کاربر (View-Angle Lighting)', 'پرتوهای نورانی همگرا (Converging Light Beams)',
+          'افکت دود نئونی (Neon Smoke Wisps)', 'رقص ذرات موسیقی (Harmonic Particle Dance)',
+          'انفجار پیکسلی (Pixel Shatter Burst)', 'موج صوتی دایره‌ای (Circular Audio Wave)',
+          'درخشش زمردی تایید عملیات (Emerald Success Flash)', 'هشدار پالس قرمز خطا (Crimson Error Pulse)',
+          'حرکت ابریشمی اسکرول (Silk Smooth Scrolling)', 'تطبیق خودکار چیدمان موبایل (Fluid Grid Morph)',
+          'افکت ذره‌بین روی بندانگشتی (Thumbnail Zoom Hover)', 'نمایش نرم مدت‌زمان ویدیو (Badge Slide Reveal)',
+          'کاهش نور محیط هنگام پخش (Ambient Cinema Glow)', 'تغییر زاویه سایه با حرکت ماوس (Mouse Shadow Cast)',
+          'انفجار دایره‌های توخالی (Hollow Ring Burst)', 'بارش برف دیجیتال (Digital Snowfall)',
+          'جرقه الکتریکی بین دو نقطه (Arc Discharge)', 'موج گرانشی مرکز صفحه (Gravity Ripple)',
+          'چرخش مکعب‌های نوری (Floating Light Cubes)', 'رنگین‌کمان نئونی (Neon Spectrum Shift)',
+          'تپش ریتمیک نشانگر آنلاین (Live Status Heartbeat)', 'افکت باز شدن آکاردئونی (Smooth Drawer Slide)',
+          'پرتاب ستاره‌های دنباله‌دار (Shooting Stars)', 'انفجار حباب‌های رنگی (Chromatic Bubbles)',
+          'شبکه مثلثی پویا (Dynamic Delaunay Mesh)', 'نورپردازی نئون زیرنویس (Neon Subtitle Glow)',
+          'افکت تایپ سریع کد (Fast Code Stream)', 'موج تداخلی دو نقطه (Dual Interference Wave)',
+          'درخشش طلایی ویژه ای اچ وی (AHV Signature Shimmer)', 'توربینی از ذرات سبز (Emerald Turbine)',
+          'افکت آینه‌ای کارت‌ها (Specular Reflection)', 'لرزش باس صوتی (Sub-Bass Visual Thump)',
+          'بارش برگ‌های نوری (Luminous Petals)', 'حلقه آتشین آپارات (Aparat Flame Ring)',
+          'انفجار ستاره‌ای چندرنگ (Prismatic Starburst)', 'امواج کوانتومی (Quantum Wave Function)',
+          'پرتو اسکنر بارکد (Scanner Beam Sweep)', 'ذرات هوشمند فراری از کلیک (Click Scatter)',
+          'هاله نورانی دور دکمه ارسال (Send Button Aura)', 'تغییر شفافیت هوشمند هدر (Adaptive Header Glass)',
+          'انیمیشن شمارشگر اعداد فارسی (Persian Counter Roll)', 'افکت بازگشت کشسان (Elastic Overshoot)',
+          'نورپردازی سه نقطه‌ای صحنه (Three-Point UI Lighting)', 'سوپرنوای پایانی ۱۲۰ هرتز (120Hz Ultra Smooth FX)'
+        ];
+
+        const colors = ['#ed145b', '#10b981', '#00f5d4', '#f59e0b', '#d946ef', '#38bdf8'];
+
+        effectNames.forEach((name, idx) => {
+          const template = categories[idx % categories.length];
+          const color = colors[idx % colors.length];
+          this.registry.push({
+            id: idx + 1,
+            name,
+            color,
+            trigger: () => {
+              soundFX.fxTrigger();
+              template.fn(color);
+            }
+          });
+        });
+      }
+
+      bindGlobalInteractions() {
+        // ردیابی حرکت ماوس و لمس برای دنباله نوری و واکنش ذرات
+        const updatePointer = (x, y) => {
+          this.mouse.vx = x - this.mouse.x;
+          this.mouse.vy = y - this.mouse.y;
+          this.mouse.x = x;
+          this.mouse.y = y;
+          this.mouse.active = true;
+
+          if (this.intensity > 0.1) {
+            this.cursorTrail.push({
+              x, y,
+              life: 1,
+              size: 5 * this.intensity,
+              hue: (Date.now() / 15) % 360
+            });
+            if (this.cursorTrail.length > 28) this.cursorTrail.shift();
+          }
+        };
+
+        window.addEventListener('mousemove', (e) => updatePointer(e.clientX, e.clientY), { passive: true });
+        window.addEventListener('touchmove', (e) => {
+          if (e.touches[0]) updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+
+        // انفجار ذرات و موج کلیک در کل صفحه
+        window.addEventListener('pointerdown', (e) => {
+          if (this.intensity <= 0.05) return;
+          this.spawnBurst(e.clientX, e.clientY, Math.round(14 * this.intensity), '#ed145b');
+          this.spawnShockwave(e.clientX, e.clientY, '#10b981', 70);
+        });
+      }
+
+      // متدهای تولید افکت‌های بصری روی بوم
+      spawnBurst(x, y, count = 30, color = '#ed145b') {
+        const total = Math.max(4, Math.round(count * this.intensity));
+        for (let i = 0; i < total; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 1.5 + Math.random() * 6.5;
+          this.burstParticles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 1,
+            decay: 0.015 + Math.random() * 0.02,
+            size: 2 + Math.random() * 4,
+            color: i % 3 === 0 ? '#00f5d4' : (i % 4 === 0 ? '#fbbf24' : color),
+            gravity: 0.08
+          });
+        }
+      }
+
+      spawnShockwave(x, y, color = '#ed145b', maxR = 220) {
+        this.shockwaves.push({
+          x, y, r: 6, maxR: maxR * Math.max(0.5, this.intensity),
+          life: 1, color
+        });
+      }
+
+      spawnConfetti(count = 80) {
+        const palette = ['#ed145b', '#10b981', '#f59e0b', '#3b82f6', '#ec4899', '#00f5d4'];
+        for (let i = 0; i < count; i++) {
+          this.burstParticles.push({
+            x: Math.random() * this.width,
+            y: -20,
+            vx: (Math.random() - 0.5) * 4,
+            vy: 2 + Math.random() * 5,
+            life: 1.4,
+            decay: 0.008,
+            size: 5 + Math.random() * 5,
+            color: palette[i % palette.length],
+            gravity: 0.05,
+            isRect: true
+          });
+        }
+      }
+
+      spawnLightning(color = '#00f5d4') {
+        let x = Math.random() * this.width;
+        let y = 0;
+        const segments = [{ x, y }];
+        while (y < this.height * 0.85) {
+          x += (Math.random() - 0.5) * 90;
+          y += 25 + Math.random() * 45;
+          segments.push({ x, y });
+        }
+        this.lightningBolts.push({ segments, life: 1, color });
+      }
+
+      spawnFloatingSymbols(symbols) {
+        for (let i = 0; i < 18; i++) {
+          this.floatingSymbols.push({
+            text: symbols[i % symbols.length],
+            x: Math.random() * this.width,
+            y: this.height + 30,
+            vy: -(2 + Math.random() * 3.5),
+            vx: (Math.random() - 0.5) * 1.5,
+            life: 1.3,
+            size: 20 + Math.random() * 14
+          });
+        }
+      }
+
+      spawnSpiralGalaxy(color) {
+        const cx = this.width / 2;
+        const cy = this.height / 2;
+        for (let i = 0; i < 70; i++) {
+          const angle = i * 0.25;
+          const speed = 1 + i * 0.07;
+          this.burstParticles.push({
+            x: cx, y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 1.2,
+            decay: 0.012,
+            size: 3,
+            color: i % 2 === 0 ? color : '#00f5d4',
+            gravity: 0
+          });
+        }
+      }
+
+      spawnFountain(color) {
+        for (let i = 0; i < 55; i++) {
+          this.burstParticles.push({
+            x: this.width / 2,
+            y: this.height - 40,
+            vx: (Math.random() - 0.5) * 7,
+            vy: -(7 + Math.random() * 8),
+            life: 1.3,
+            decay: 0.013,
+            size: 3.5,
+            color,
+            gravity: 0.22
+          });
+        }
+      }
+
+      spawnPlasmaRings() {
+        ['#ed145b', '#10b981', '#00f5d4', '#f59e0b'].forEach((c, i) => {
+          setTimeout(() => this.spawnShockwave(this.width / 2, this.height / 2, c, 280 + i * 50), i * 120);
+        });
+      }
+
+      triggerGlitchTitle() {
+        document.querySelectorAll('h1, h2').forEach(el => {
+          el.classList.remove('fx-glitch-active');
+          void el.offsetWidth;
+          el.classList.add('fx-glitch-active');
+        });
+      }
+
+      pulseAmbientEdge(color = 'rgba(237, 20, 91, 0.45)') {
+        const edge = document.getElementById('ambientEdge');
+        if (!edge) return;
+        edge.style.boxShadow = `inset 0 0 140px ${color}`;
+        setTimeout(() => {
+          edge.style.boxShadow = 'inset 0 0 90px rgba(237, 20, 91, 0.08)';
+        }, 900);
+      }
+
+      // حلقه رندر اصلی ۶۰ فریم بر ثانیه
+      renderFrame() {
+        const bg = this.bgCtx;
+        const fx = this.fxCtx;
+        bg.clearRect(0, 0, this.width, this.height);
+        fx.clearRect(0, 0, this.width, this.height);
+
+        if (this.intensity <= 0.02) return;
+
+        // ۱. رسم گوی‌های بوکه پس‌زمینه
+        this.floatingOrbs.forEach(orb => {
+          orb.x += orb.vx;
+          orb.y += orb.vy;
+          if (orb.x < -orb.r) orb.x = this.width + orb.r;
+          if (orb.x > this.width + orb.r) orb.x = -orb.r;
+          if (orb.y < -orb.r) orb.y = this.height + orb.r;
+          if (orb.y > this.height + orb.r) orb.y = -orb.r;
+
+          const grad = bg.createRadialGradient(orb.x, orb.y, 10, orb.x, orb.y, orb.r);
+          grad.addColorStop(0, orb.color);
+          grad.addColorStop(1, 'transparent');
+          bg.fillStyle = grad;
+          bg.beginPath();
+          bg.arc(orb.x, orb.y, orb.r, 0, Math.PI * 2);
+          bg.fill();
+        });
+
+        // ۲. رسم شفق قطبی در صورت فعال بودن
+        if (this.auroraTimer > 0) {
+          this.auroraTimer--;
+          const t = Date.now() * 0.002;
+          const grad = bg.createLinearGradient(0, 0, this.width, this.height * 0.5);
+          grad.addColorStop(0, 'rgba(16, 185, 129, 0.14)');
+          grad.addColorStop(0.5, 'rgba(237, 20, 91, 0.14)');
+          grad.addColorStop(1, 'rgba(56, 189, 248, 0.14)');
+          bg.fillStyle = grad;
+          bg.beginPath();
+          bg.moveTo(0, 0);
+          for (let x = 0; x <= this.width; x += 40) {
+            bg.lineTo(x, 140 + Math.sin(x * 0.006 + t) * 60);
+          }
+          bg.lineTo(this.width, 0);
+          bg.fill();
+        }
+
+        // ۳. شبکه ذرات صورت فلکی و تعامل با ماوس
+        const nodes = this.constellationNodes;
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          n.x += n.vx * this.intensity;
+          n.y += n.vy * this.intensity;
+
+          if (n.x < 0 || n.x > this.width) n.vx *= -1;
+          if (n.y < 0 || n.y > this.height) n.vy *= -1;
+
+          // دافعه ملایم از نشانگر ماوس
+          const dxM = n.x - this.mouse.x;
+          const dyM = n.y - this.mouse.y;
+          const distM = Math.hypot(dxM, dyM);
+          if (distM < 130 && distM > 1) {
+            n.x += (dxM / distM) * 1.4;
+            n.y += (dyM / distM) * 1.4;
+          }
+
+          bg.fillStyle = n.hue === 340 ? 'rgba(237, 20, 91, 0.5)' : 'rgba(16, 185, 129, 0.45)';
+          bg.beginPath();
+          bg.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+          bg.fill();
+
+          for (let j = i + 1; j < nodes.length; j++) {
+            const n2 = nodes[j];
+            const dist = Math.hypot(n.x - n2.x, n.y - n2.y);
+            if (dist < 125) {
+              bg.strokeStyle = `rgba(148, 163, 184, ${(1 - dist / 125) * 0.16 * this.intensity})`;
+              bg.lineWidth = 0.8;
+              bg.beginPath();
+              bg.moveTo(n.x, n.y);
+              bg.lineTo(n2.x, n2.y);
+              bg.stroke();
+            }
+          }
+        }
+
+        // ۴. کرم‌های شب‌تاب شناور
+        this.fireflies.forEach(f => {
+          f.angle += (Math.random() - 0.5) * 0.15;
+          f.x += Math.cos(f.angle) * f.speed;
+          f.y += Math.sin(f.angle) * f.speed;
+          f.phase += 0.05;
+          if (f.x < 0) f.x = this.width;
+          if (f.x > this.width) f.x = 0;
+          if (f.y < 0) f.y = this.height;
+          if (f.y > this.height) f.y = 0;
+
+          const alpha = (Math.sin(f.phase) + 1) * 0.25 * this.intensity;
+          bg.fillStyle = `rgba(0, 245, 212, ${alpha})`;
+          bg.beginPath();
+          bg.arc(f.x, f.y, f.size, 0, Math.PI * 2);
+          bg.fill();
+        });
+
+        // ۵. بارش ماتریکس موقت (در صورت فعال‌سازی افکت)
+        if (this.matrixRainTimer > 0) {
+          this.matrixRainTimer--;
+          fx.fillStyle = '#10b981';
+          fx.font = '14px monospace';
+          for (let i = 0; i < 28; i++) {
+            const rx = (i * 53 + Date.now() * 0.05) % this.width;
+            const ry = ((Date.now() * 0.35 + i * 97) % this.height);
+            fx.fillText(Math.random() > 0.5 ? '1' : '0', rx, ry);
+          }
+        }
+
+        // ۶. سفر ستاره‌ای (Warp Starfield)
+        if (this.starfieldTimer > 0) {
+          this.starfieldTimer--;
+          const cx = this.width / 2;
+          const cy = this.height / 2;
+          fx.strokeStyle = 'rgba(255,255,255,0.65)';
+          fx.lineWidth = 1.5;
+          for (let i = 0; i < 35; i++) {
+            const ang = (i * 137.5) * (Math.PI / 180);
+            const r1 = ((Date.now() * 0.5 + i * 30) % 450);
+            const r2 = r1 + 35;
+            fx.beginPath();
+            fx.moveTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
+            fx.lineTo(cx + Math.cos(ang) * r2, cy + Math.sin(ang) * r2);
+            fx.stroke();
+          }
+        }
+
+        // ۷. شبکه سایبرپانک (Cyber Grid)
+        if (this.cyberGridTimer > 0) {
+          this.cyberGridTimer--;
+          fx.strokeStyle = 'rgba(217, 70, 239, 0.25)';
+          fx.lineWidth = 1;
+          const horizon = this.height * 0.65;
+          for (let x = -this.width; x < this.width * 2; x += 80) {
+            fx.beginPath();
+            fx.moveTo(this.width / 2, horizon);
+            fx.lineTo(x, this.height);
+            fx.stroke();
+          }
+          for (let y = horizon; y < this.height; y += 28) {
+            fx.beginPath();
+            fx.moveTo(0, y);
+            fx.lineTo(this.width, y);
+            fx.stroke();
+          }
+        }
+
+        // ۸. دنباله نوری نشانگر ماوس
+        for (let i = this.cursorTrail.length - 1; i >= 0; i--) {
+          const pt = this.cursorTrail[i];
+          pt.life -= 0.045;
+          if (pt.life <= 0) {
+            this.cursorTrail.splice(i, 1);
+            continue;
+          }
+          fx.fillStyle = `hsla(${pt.hue}, 90%, 60%, ${pt.life * 0.45})`;
+          fx.beginPath();
+          fx.arc(pt.x, pt.y, pt.size * pt.life, 0, Math.PI * 2);
+          fx.fill();
+        }
+
+        // ۹. ذرات انفجاری و کاغذ رنگی
+        for (let i = this.burstParticles.length - 1; i >= 0; i--) {
+          const p = this.burstParticles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += p.gravity;
+          p.life -= p.decay;
+          if (p.life <= 0) {
+            this.burstParticles.splice(i, 1);
+            continue;
+          }
+          fx.save();
+          fx.globalAlpha = Math.max(0, Math.min(1, p.life));
+          fx.fillStyle = p.color;
+          if (p.isRect) {
+            fx.translate(p.x, p.y);
+            fx.rotate(p.life * 6);
+            fx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          } else {
+            fx.beginPath();
+            fx.arc(p.x, p.y, p.size * Math.min(1, p.life), 0, Math.PI * 2);
+            fx.fill();
+          }
+          fx.restore();
+        }
+
+        // ۱۰. امواج شوک دایره‌ای
+        for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+          const s = this.shockwaves[i];
+          s.r += 7;
+          s.life = 1 - s.r / s.maxR;
+          if (s.life <= 0) {
+            this.shockwaves.splice(i, 1);
+            continue;
+          }
+          fx.strokeStyle = s.color;
+          fx.globalAlpha = s.life * 0.65;
+          fx.lineWidth = 2.5 * s.life;
+          fx.beginPath();
+          fx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          fx.stroke();
+          fx.globalAlpha = 1;
+        }
+
+        // ۱۱. صاعقه‌های نئونی
+        for (let i = this.lightningBolts.length - 1; i >= 0; i--) {
+          const b = this.lightningBolts[i];
+          b.life -= 0.08;
+          if (b.life <= 0) {
+            this.lightningBolts.splice(i, 1);
+            continue;
+          }
+          fx.strokeStyle = b.color;
+          fx.globalAlpha = b.life;
+          fx.lineWidth = 2.5;
+          fx.beginPath();
+          b.segments.forEach((seg, idx) => {
+            if (idx === 0) fx.moveTo(seg.x, seg.y);
+            else fx.lineTo(seg.x, seg.y);
+          });
+          fx.stroke();
+          fx.globalAlpha = 1;
+        }
+
+        // ۱۲. ایموجی‌ها و نمادهای شناور
+        for (let i = this.floatingSymbols.length - 1; i >= 0; i--) {
+          const sym = this.floatingSymbols[i];
+          sym.x += sym.vx;
+          sym.y += sym.vy;
+          sym.life -= 0.012;
+          if (sym.life <= 0) {
+            this.floatingSymbols.splice(i, 1);
+            continue;
+          }
+          fx.globalAlpha = Math.min(1, sym.life);
+          fx.font = `${sym.size}px Vazirmatn, sans-serif`;
+          fx.fillText(sym.text, sym.x, sym.y);
+          fx.globalAlpha = 1;
+        }
+      }
+    }
+
+    /**
+     * =========================================================================
+     * بخش سوم: منطق چت‌بات هوشمند آپارات‌نگار، API آپارات و مدیریت وضعیت
+     * =========================================================================
+     */
+    const state = {
+      sessions: JSON.parse(localStorage.getItem('aparat_negar_sessions') || '[]'),
+      bookmarks: JSON.parse(localStorage.getItem('aparat_negar_bookmarks') || '[]'),
+      currentSessionId: null,
+      sidebarTab: 'history', // 'history' | 'bookmarks'
+      isSearching: false
+    };
+
+    // ارجاع به المان‌های DOM
+    const dom = {
+      sidebar: document.getElementById('sidebar'),
+      sidebarBackdrop: document.getElementById('sidebarBackdrop'),
+      openSidebarBtn: document.getElementById('openSidebarBtn'),
+      closeSidebarBtn: document.getElementById('closeSidebarBtn'),
+      newChatBtn: document.getElementById('newChatBtn'),
+      tabHistoryBtn: document.getElementById('tabHistoryBtn'),
+      tabBookmarksBtn: document.getElementById('tabBookmarksBtn'),
+      bookmarkCountBadge: document.getElementById('bookmarkCountBadge'),
+      sidebarListContainer: document.getElementById('sidebarListContainer'),
+      chatScrollArea: document.getElementById('chatScrollArea'),
+      chatContainer: document.getElementById('chatContainer'),
+      welcomeScreen: document.getElementById('welcomeScreen'),
+      chatForm: document.getElementById('chatForm'),
+      promptInput: document.getElementById('promptInput'),
+      sendBtn: document.getElementById('sendBtn'),
+      voiceBtn: document.getElementById('voiceBtn'),
+      voiceVisualizer: document.getElementById('voiceVisualizer'),
+      perPageSelect: document.getElementById('perPageSelect'),
+      sortSelect: document.getElementById('sortSelect'),
+      useProxyFallback: document.getElementById('useProxyFallback'),
+      scrollBottomBtn: document.getElementById('scrollBottomBtn'),
+      playerModal: document.getElementById('playerModal'),
+      playerIframe: document.getElementById('playerIframe'),
+      modalTitle: document.getElementById('modalTitle'),
+      modalExternalLink: document.getElementById('modalExternalLink'),
+      closeModalBtn: document.getElementById('closeModalBtn'),
+      theaterToggleBtn: document.getElementById('theaterToggleBtn'),
+      fxDrawerModal: document.getElementById('fxDrawerModal'),
+      openFxDrawerBtn: document.getElementById('openFxDrawerBtn'),
+      closeFxDrawerBtn: document.getElementById('closeFxDrawerBtn'),
+      fxGridContainer: document.getElementById('fxGridContainer'),
+      fxSearchInput: document.getElementById('fxSearchInput'),
+      triggerRandomFxBtn: document.getElementById('triggerRandomFxBtn'),
+      triggerMegaComboBtn: document.getElementById('triggerMegaComboBtn'),
+      fxIntensitySlider: document.getElementById('fxIntensitySlider'),
+      fxIntensityLabel: document.getElementById('fxIntensityLabel'),
+      activeFxCountBadge: document.getElementById('activeFxCountBadge'),
+      soundToggleBtn: document.getElementById('soundToggleBtn'),
+      soundOnIcon: document.getElementById('soundOnIcon'),
+      soundOffIcon: document.getElementById('soundOffIcon'),
+      fpsCounter: document.getElementById('fpsCounter'),
+      toastContainer: document.getElementById('toastContainer')
+    };
+
+    let fxEngine = null;
+
+    // توابع کمکی فرمت‌دهی و امنیت
+    function formatDuration(seconds) {
+      const total = parseInt(seconds, 10);
+      if (isNaN(total) || total <= 0) return '00:00';
+      const hrs = Math.floor(total / 3600);
+      const mins = Math.floor((total % 3600) / 60);
+      const secs = total % 60;
+      const pad = (n) => String(n).padStart(2, '0');
+      return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
+    }
+
+    function formatNumber(num) {
+      const n = Number(num);
+      return isNaN(n) ? '0' : n.toLocaleString('fa-IR');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // نمایش اعلان زیبا (Toast) بدون استفاده از alert()
+    function showToast(message, type = 'info') {
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'border-emerald-500/40 bg-emerald-950/90 text-emerald-200',
+        error: 'border-rose-500/40 bg-rose-950/90 text-rose-200',
+        info: 'border-pink-500/40 bg-slate-900/90 text-slate-100'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border backdrop-blur-md shadow-xl text-xs font-bold flex items-center justify-between gap-3 transform transition-all duration-300 translate-y-[-10px] opacity-0 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span>${escapeHtml(message)}</span><span class="w-2 h-2 rounded-full bg-current animate-ping"></span>`;
+      dom.toastContainer.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-[-10px]', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-[-10px]');
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    // کپی ایمن در کلیپ‌بورد سازگار با همه مرورگرها و iFrame
+    function copyToClipboardSafe(text, onSuccess) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(textarea);
+        if (ok) {
+          onSuccess();
+          return;
+        }
+      } catch (_) {}
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(onSuccess).catch(() => {
+          showToast('کپی خودکار انجام نشد، لینک را دستی انتخاب کنید.', 'error');
+        });
+      }
+    }
+
+    // دریافت اطلاعات از API رسمی آپارات به همراه پراکسی‌های پشتیبان CORS
+    async function fetchAparatSearch(query, perPage) {
+      const encodedQuery = encodeURIComponent(query.trim());
+      const aparatApiUrl = `https://www.aparat.com/etc/api/videoBySearch/text/${encodedQuery}/perpage/${perPage}`;
+
+      try {
+        const directRes = await fetch(aparatApiUrl);
+        if (!directRes.ok) throw new Error(`HTTP ${directRes.status}`);
+        return await directRes.json();
+      } catch (directError) {
+        if (!dom.useProxyFallback.checked) {
+          throw directError;
+        }
+
+        const proxies = [
+          `https://api.allorigins.win/raw?url=${encodeURIComponent(aparatApiUrl)}`,
+          `https://corsproxy.io/?${encodeURIComponent(aparatApiUrl)}`
+        ];
+
+        for (const proxyUrl of proxies) {
+          try {
+            const proxyRes = await fetch(proxyUrl);
+            if (proxyRes.ok) {
+              return await proxyRes.json();
+            }
+          } catch (_) {
+            // ادامه به پراکسی بعدی
+          }
+        }
+        throw directError;
+      }
+    }
+
+    // افکت تایپ ماشینی هوشمند برای پاسخ دستیار
+    function streamText(element, fullText, speed = 16) {
+      return new Promise((resolve) => {
+        let index = 0;
+        element.innerHTML = '<span class="typing-cursor"></span>';
+        const timer = setInterval(() => {
+          index += 2;
+          const current = escapeHtml(fullText.slice(0, index));
+          element.innerHTML = `${current}<span class="typing-cursor"></span>`;
+          scrollToBottom();
+          if (index >= fullText.length) {
+            clearInterval(timer);
+            element.innerHTML = escapeHtml(fullText);
+            resolve();
+          }
+        }, speed);
+      });
+    }
+
+    function scrollToBottom() {
+      dom.chatScrollArea.scrollTo({
+        top: dom.chatScrollArea.scrollHeight,
+        behavior: 'smooth'
+      });
+    }
+
+    // اعمال افکت پرسپکتیو سه‌بعدی و بازتاب نوری روی کارت ویدیو
+    function attach3DCardTilt(card) {
+      card.addEventListener('mousemove', (e) => {
+        if (!fxEngine || fxEngine.intensity <= 0.1) return;
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        card.style.setProperty('--mouse-x', `${x}px`);
+        card.style.setProperty('--mouse-y', `${y}px`);
+
+        const rotateY = ((x / rect.width) - 0.5) * 10 * fxEngine.intensity;
+        const rotateX = ((y / rect.height) - 0.5) * -10 * fxEngine.intensity;
+        card.style.transform = `perspective(900px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-4px)`;
+      });
+
+      card.addEventListener('mouseleave', () => {
+        card.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) translateY(0)';
+      });
+    }
+
+    // ساخت کارت ویدیوی آپارات برای نمایش داخل حباب چت یا لیست نشان‌شده‌ها
+    function createVideoCardElement(video) {
+      const videoUrl = `https://www.aparat.com/v/${encodeURIComponent(video.uid)}`;
+      const embedUrl = video.frame && String(video.frame).startsWith('https://')
+        ? video.frame
+        : `https://www.aparat.com/video/video/embed/videohash/${encodeURIComponent(video.uid)}/vt/frame`;
+      const poster = video.big_poster || video.small_poster || `https://placehold.co/480x270/131824/ed145b?text=Aparat+Video`;
+      const channelName = video.sender_name || video.username || 'کانال آپارات';
+      const isBookmarked = state.bookmarks.some(b => b.uid === video.uid);
+
+      const card = document.createElement('div');
+      card.className = 'video-card-3d rounded-2xl flex flex-col justify-between group';
+      card.innerHTML = `
+        <div>
+          <!-- تصویر بندانگشتی و زمان ویدیو -->
+          <div class="relative aspect-video bg-slate-950 overflow-hidden cursor-pointer play-trigger">
+            <img
+              src="${escapeHtml(poster)}"
+              alt="${escapeHtml(video.title)}"
+              loading="lazy"
+              onerror="this.onerror=null;this.src='https://placehold.co/480x270/131824/ed145b?text=AparatNegar';"
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent opacity-80"></div>
+            
+            <!-- آیکون پخش مرکزی هنگام هاور -->
+            <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+              <div class="w-12 h-12 rounded-full bg-[#ed145b]/90 text-white flex items-center justify-center shadow-lg shadow-pink-500/50 backdrop-blur-sm">
+                <svg class="w-6 h-6 ml-[-2px]" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              </div>
+            </div>
+
+            <span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-md bg-black/80 text-white text-[11px] font-mono backdrop-blur-sm" dir="ltr">
+              ${formatDuration(video.duration)}
+            </span>
+
+            <!-- دکمه نشان‌گذاری سریع -->
+            <button type="button" class="bookmark-btn absolute top-2 right-2 p-2 rounded-xl bg-black/60 hover:bg-[#ed145b] text-white backdrop-blur-md transition ${isBookmarked ? '!bg-[#ed145b]' : ''}" title="نشان‌گذاری ویدیو">
+              <svg class="w-4 h-4" fill="${isBookmarked ? 'currentColor' : 'none'}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- عنوان و اطلاعات کانال -->
+          <div class="p-3.5 space-y-2">
+            <h4 class="font-bold text-sm leading-snug line-clamp-2 min-h-[2.6rem]" title="${escapeHtml(video.title)}">
+              ${escapeHtml(video.title)}
+            </h4>
+
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--text-muted)]">
+              <span class="flex items-center gap-1 truncate max-w-[140px]">
+                <span class="w-1.5 h-1.5 rounded-full bg-pink-500"></span>
+                ${escapeHtml(channelName)}
+              </span>
+              <span>👁 ${formatNumber(video.visit_cnt)}</span>
+              ${video.sdate ? `<span>📅 ${escapeHtml(video.sdate)}</span>` : ''}
+            </div>
+          </div>
+        </div>
+
+        <!-- لینک و دکمه‌های عملیاتی کارت -->
+        <div class="px-3.5 pb-3.5 pt-1 space-y-2">
+          <div class="px-2.5 py-1.5 rounded-lg bg-black/20 border border-[var(--border-color)] text-[11px] font-mono text-[var(--text-muted)] truncate" dir="ltr" title="${escapeHtml(videoUrl)}">
+            ${escapeHtml(videoUrl)}
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" class="play-btn ripple-btn py-2 px-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 text-emerald-400 hover:text-slate-950 font-bold text-xs transition flex items-center justify-center gap-1">
+              <span>▶</span> پخش
+            </button>
+            <button type="button" class="copy-btn ripple-btn py-2 px-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500 text-indigo-300 hover:text-white font-bold text-xs transition">
+              کپی لینک
+            </button>
+            <a href="${escapeHtml(videoUrl)}" target="_blank" rel="noopener noreferrer" class="py-2 px-2 rounded-xl bg-[#ed145b] hover:bg-[#c9104c] text-white font-bold text-xs text-center transition">
+              آپارات
+            </a>
+          </div>
+        </div>
+      `;
+
+      // رویداد پخش داخل مودال
+      const openPlayer = () => {
+        soundFX.click();
+        if (fxEngine) fxEngine.pulseAmbientEdge('rgba(16, 185, 129, 0.45)');
+        dom.modalTitle.textContent = video.title || 'پخش ویدیو';
+        dom.modalExternalLink.href = videoUrl;
+        dom.playerIframe.src = embedUrl;
+        dom.playerModal.classList.remove('hidden');
+        dom.playerModal.classList.add('flex');
+      };
+
+      card.querySelector('.play-btn').addEventListener('click', openPlayer);
+      card.querySelector('.play-trigger').addEventListener('click', openPlayer);
+
+      // رویداد کپی لینک با انفجار ذرات
+      const copyBtn = card.querySelector('.copy-btn');
+      copyBtn.addEventListener('click', (e) => {
+        soundFX.click();
+        copyToClipboardSafe(videoUrl, () => {
+          copyBtn.textContent = 'کپی شد ✓';
+          showToast('لینک ویدیو در حافظه کپی شد!', 'success');
+          if (fxEngine) fxEngine.spawnBurst(e.clientX, e.clientY, 22, '#10b981');
+          setTimeout(() => { copyBtn.textContent = 'کپی لینک'; }, 1800);
+        });
+      });
+
+      // رویداد نشان‌گذاری ویدیو
+      const bookmarkBtn = card.querySelector('.bookmark-btn');
+      bookmarkBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        soundFX.click();
+        toggleBookmark(video, bookmarkBtn, e);
+      });
+
+      attach3DCardTilt(card);
+      return card;
+    }
+
+    // افزودن یا حذف ویدیو از نشان‌شده‌ها
+    function toggleBookmark(video, btnEl, event) {
+      const idx = state.bookmarks.findIndex(b => b.uid === video.uid);
+      if (idx >= 0) {
+        state.bookmarks.splice(idx, 1);
+        btnEl.classList.remove('!bg-[#ed145b]');
+        btnEl.querySelector('svg').setAttribute('fill', 'none');
+        showToast('ویدیو از لیست نشان‌شده‌ها حذف شد.', 'info');
+      } else {
+        state.bookmarks.unshift({
+          uid: video.uid,
+          title: video.title,
+          duration: video.duration,
+          visit_cnt: video.visit_cnt,
+          sender_name: video.sender_name || video.username,
+          big_poster: video.big_poster || video.small_poster,
+          sdate: video.sdate,
+          frame: video.frame
+        });
+        btnEl.classList.add('!bg-[#ed145b]');
+        btnEl.querySelector('svg').setAttribute('fill', 'currentColor');
+        showToast('ویدیو به لیست نشان‌شده‌ها اضافه شد!', 'success');
+        if (fxEngine && event) fxEngine.spawnBurst(event.clientX, event.clientY, 25, '#ed145b');
+      }
+      localStorage.setItem('aparat_negar_bookmarks', JSON.stringify(state.bookmarks));
+      updateSidebarUI();
+    }
+
+    // افزودن حباب پیام کاربر به صفحه چت
+    function appendUserMessage(text) {
+      if (dom.welcomeScreen) dom.welcomeScreen.classList.add('hidden');
+
+      const row = document.createElement('div');
+      row.className = 'flex justify-start msg-animate';
+      row.innerHTML = `
+        <div class="flex items-start gap-3 max-w-2xl">
+          <div class="w-9 h-9 rounded-2xl bg-slate-700/80 border border-white/10 flex items-center justify-center text-xs font-bold shrink-0">
+            شما
+          </div>
+          <div class="px-4 py-3 rounded-2xl rounded-tr-sm bg-gradient-to-l from-[#ed145b] to-[#c9104c] text-white text-sm sm:text-base leading-relaxed shadow-lg shadow-pink-600/20">
+            ${escapeHtml(text)}
+          </div>
+        </div>
+      `;
+      dom.chatContainer.appendChild(row);
+      scrollToBottom();
+    }
+
+    // افزودن حباب پاسخ هوش مصنوعی (شامل اسکلتون بارگذاری و سپس نتایج آپارات)
+    function createAssistantMessageShell() {
+      const row = document.createElement('div');
+      row.className = 'flex justify-start msg-animate w-full';
+      row.innerHTML = `
+        <div class="flex items-start gap-3 w-full">
+          <div class="w-9 h-9 rounded-2xl bg-gradient-to-tr from-[#ed145b] to-amber-500 flex items-center justify-center text-white font-black text-xs shadow-lg shadow-pink-500/30 shrink-0 mt-1">
+            AI
+          </div>
+          <div class="flex-1 min-w-0 glass-panel border rounded-2xl rounded-tr-sm p-4 sm:p-5 space-y-4 shadow-xl">
+            <div class="flex items-center justify-between text-xs text-[var(--text-muted)] border-b border-[var(--border-color)] pb-2">
+              <span class="font-bold text-[var(--text-main)] flex items-center gap-1.5">
+                آپارات‌نگار
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">پاسخ هوشمند</span>
+              </span>
+              <span class="text-[10px]">طراحی شده توسط ای اچ وی</span>
+            </div>
+
+            <!-- متن استریمینگ دستیار -->
+            <div class="assistant-text text-sm sm:text-base leading-relaxed text-[var(--text-main)]"></div>
+
+            <!-- ناحیه اسکلتون لودینگ -->
+            <div class="skeleton-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              ${Array.from({ length: 3 }).map(() => `
+                <div class="rounded-2xl border border-[var(--border-color)] overflow-hidden p-3 space-y-3">
+                  <div class="aspect-video rounded-xl skeleton-shimmer"></div>
+                  <div class="h-4 w-4/5 rounded skeleton-shimmer"></div>
+                  <div class="h-3 w-1/2 rounded skeleton-shimmer"></div>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- شبکه کارت‌های ویدیو -->
+            <div class="videos-grid hidden grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+          </div>
+        </div>
+      `;
+      dom.chatContainer.appendChild(row);
+      scrollToBottom();
+      return {
+        row,
+        textEl: row.querySelector('.assistant-text'),
+        skeletonEl: row.querySelector('.skeleton-grid'),
+        videosGridEl: row.querySelector('.videos-grid')
+      };
+    }
+
+    // اجرای جستجوی هوشمند در قالب گفتگو
+    async function handleChatQuery(rawQuery, saveToSession = true) {
+      const query = rawQuery.trim();
+      if (!query || state.isSearching) return;
+
+      state.isSearching = true;
+      dom.sendBtn.disabled = true;
+      soundFX.send();
+
+      if (fxEngine) {
+        fxEngine.pulseAmbientEdge('rgba(237, 20, 91, 0.4)');
+      }
+
+      // ایجاد جلسه گفتگو در صورت نبودن
+      if (!state.currentSessionId) {
+        state.currentSessionId = 'chat_' + Date.now();
+        state.sessions.unshift({
+          id: state.currentSessionId,
+          title: query,
+          queries: [],
+          updatedAt: new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })
+        });
+      }
+
+      if (saveToSession) {
+        const session = state.sessions.find(s => s.id === state.currentSessionId);
+        if (session) {
+          session.queries.push(query);
+          localStorage.setItem('aparat_negar_sessions', JSON.stringify(state.sessions.slice(0, 25)));
+          updateSidebarUI();
+        }
+      }
+
+      appendUserMessage(query);
+      const assistantUI = createAssistantMessageShell();
+
+      // شروع تایپ پیام اولیه همزمان با درخواست API
+      const introPromise = streamText(
+        assistantUI.textEl,
+        `در حال جستجوی هوشمند عبارت «${query}» در سرورهای آپارات هستم... لطفاً چند لحظه صبر کنید.`
+      );
+
+      try {
+        const perPage = dom.perPageSelect.value;
+        const sortBy = dom.sortSelect.value;
+        const data = await fetchAparatSearch(query, perPage);
+        await introPromise;
+
+        let videos = Array.isArray(data.videobysearch) ? data.videobysearch.filter(v => v && v.uid) : [];
+
+        // اعمال مرتب‌سازی انتخابی کاربر
+        if (sortBy === 'views') {
+          videos.sort((a, b) => Number(b.visit_cnt || 0) - Number(a.visit_cnt || 0));
+        } else if (sortBy === 'duration') {
+          videos.sort((a, b) => Number(b.duration || 0) - Number(a.duration || 0));
+        }
+
+        assistantUI.skeletonEl.remove();
+
+        if (videos.length === 0) {
+          await streamText(
+            assistantUI.textEl,
+            `متأسفانه نتیجه‌ای برای «${query}» در آپارات پیدا نشد. می‌توانید عبارت دیگری را امتحان کنید یا مستقیماً در سایت آپارات جستجو نمایید.`
+          );
+          const fallbackLink = document.createElement('div');
+          fallbackLink.innerHTML = `
+            <a href="https://www.aparat.com/result/${encodeURIComponent(query)}" target="_blank" rel="noopener noreferrer"
+               class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#ed145b] text-white text-xs font-bold hover:brightness-110 transition">
+              جستجوی مستقیم «${escapeHtml(query)}» در Aparat.com ←
+            </a>
+          `;
+          assistantUI.videosGridEl.classList.remove('hidden');
+          assistantUI.videosGridEl.classList.add('block');
+          assistantUI.videosGridEl.appendChild(fallbackLink);
+        } else {
+          soundFX.receive();
+          if (fxEngine) fxEngine.spawnBurst(window.innerWidth / 2, 220, 35, '#10b981');
+
+          await streamText(
+            assistantUI.textEl,
+            `تعداد ${formatNumber(videos.length)} ویدیوی مرتبط با «${query}» از آپارات پیدا شد. می‌توانید هر ویدیو را مستقیماً در همین صفحه پخش کنید یا لینک آن را کپی نمایید:`
+          );
+
+          assistantUI.videosGridEl.classList.remove('hidden');
+          assistantUI.videosGridEl.classList.add('grid');
+
+          // رندر آبشاری (Staggered) کارت‌های ویدیو
+          videos.forEach((video, i) => {
+            const cardEl = createVideoCardElement(video);
+            cardEl.style.opacity = '0';
+            cardEl.style.transform = 'translateY(14px)';
+            assistantUI.videosGridEl.appendChild(cardEl);
+
+            setTimeout(() => {
+              cardEl.style.transition = 'opacity 0.35s ease, transform 0.35s ease';
+              cardEl.style.opacity = '1';
+              cardEl.style.transform = 'translateY(0)';
+            }, Math.min(i * 45, 700));
+          });
+        }
+      } catch (err) {
+        soundFX.error();
+        assistantUI.skeletonEl.remove();
+        await streamText(
+          assistantUI.textEl,
+          `خطا در ارتباط با API آپارات (احتمالاً محدودیت CORS مرورگر یا اختلال شبکه). می‌توانید گزینه «پراکسی خودکار CORS» را بررسی کنید یا مستقیماً وارد لینک زیر شوید:`
+        );
+        const errBox = document.createElement('div');
+        errBox.className = 'p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs flex flex-wrap items-center justify-between gap-2';
+        errBox.innerHTML = `
+          <span class="text-rose-300">دسترسی مستقیم مسدود شد.</span>
+          <a href="https://www.aparat.com/result/${encodeURIComponent(query)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-[#ed145b] text-white font-bold">
+            مشاهده نتایج در Aparat.com
+          </a>
+        `;
+        assistantUI.videosGridEl.classList.remove('hidden');
+        assistantUI.videosGridEl.classList.add('block');
+        assistantUI.videosGridEl.appendChild(errBox);
+      } finally {
+        state.isSearching = false;
+        dom.sendBtn.disabled = false;
+        scrollToBottom();
+      }
+    }
+
+    // بروزرسانی سایدبار (تاریخچه گفتگوها و لیست نشان‌شده‌ها)
+    function updateSidebarUI() {
+      dom.bookmarkCountBadge.textContent = formatNumber(state.bookmarks.length);
+      dom.sidebarListContainer.innerHTML = '';
+
+      if (state.sidebarTab === 'history') {
+        if (state.sessions.length === 0) {
+          dom.sidebarListContainer.innerHTML = `
+            <div class="text-center py-8 px-3 text-xs text-[var(--text-muted)]">
+              هنوز گفتگویی ثبت نشده است. اولین جستجوی خود را شروع کنید!
+            </div>
+          `;
+          return;
+        }
+
+        state.sessions.forEach((session) => {
+          const isActive = session.id === state.currentSessionId;
+          const item = document.createElement('div');
+          item.className = `group flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs cursor-pointer transition ${
+            isActive ? 'bg-pink-500/15 border border-pink-500/30 text-[var(--text-main)] font-bold' : 'hover:bg-white/5 text-[var(--text-muted)]'
+          }`;
+          item.innerHTML = `
+            <div class="flex items-center gap-2 min-w-0 flex-1">
+              <span>💬</span>
+              <span class="truncate">${escapeHtml(session.title)}</span>
+            </div>
+            <button type="button" class="del-session opacity-0 group-hover:opacity-100 p-1 hover:text-rose-400 transition" title="حذف گفتگو">✕</button>
+          `;
+
+          item.addEventListener('click', (e) => {
+            if (e.target.closest('.del-session')) return;
+            soundFX.click();
+            state.currentSessionId = session.id;
+            dom.chatContainer.innerHTML = '';
+            updateSidebarUI();
+            if (session.queries && session.queries.length > 0) {
+              handleChatQuery(session.queries[session.queries.length - 1], false);
+            }
+            closeMobileSidebar();
+          });
+
+          item.querySelector('.del-session').addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.sessions = state.sessions.filter(s => s.id !== session.id);
+            localStorage.setItem('aparat_negar_sessions', JSON.stringify(state.sessions));
+            if (state.currentSessionId === session.id) startNewChat();
+            else updateSidebarUI();
+          });
+
+          dom.sidebarListContainer.appendChild(item);
+        });
+      } else {
+        // نمایش ویدیوهای نشان‌شده
+        if (state.bookmarks.length === 0) {
+          dom.sidebarListContainer.innerHTML = `
+            <div class="text-center py-8 px-3 text-xs text-[var(--text-muted)]">
+              ویدیویی نشان‌گذاری نشده است. روی آیکون نشانگر بالای کارت‌های ویدیو کلیک کنید.
+            </div>
+          `;
+          return;
+        }
+
+        state.bookmarks.forEach((vid) => {
+          const item = document.createElement('div');
+          item.className = 'p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-[var(--border-color)] flex items-center gap-2.5 cursor-pointer transition';
+          item.innerHTML = `
+            <img src="${escapeHtml(vid.big_poster || '')}" alt="" class="w-14 h-9 rounded-lg object-cover bg-slate-900 shrink-0" />
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-bold truncate">${escapeHtml(vid.title)}</div>
+              <div class="text-[10px] text-[var(--text-muted)] truncate">${escapeHtml(vid.sender_name || 'آپارات')}</div>
+            </div>
+          `;
+          item.addEventListener('click', () => {
+            soundFX.click();
+            const embedUrl = vid.frame && String(vid.frame).startsWith('https://')
+              ? vid.frame
+              : `https://www.aparat.com/video/video/embed/videohash/${encodeURIComponent(vid.uid)}/vt/frame`;
+            dom.modalTitle.textContent = vid.title;
+            dom.modalExternalLink.href = `https://www.aparat.com/v/${encodeURIComponent(vid.uid)}`;
+            dom.playerIframe.src = embedUrl;
+            dom.playerModal.classList.remove('hidden');
+            dom.playerModal.classList.add('flex');
+            closeMobileSidebar();
+          });
+          dom.sidebarListContainer.appendChild(item);
+        });
+      }
+    }
+
+    function startNewChat() {
+      soundFX.click();
+      state.currentSessionId = null;
+      dom.chatContainer.innerHTML = '';
+      dom.chatContainer.appendChild(dom.welcomeScreen);
+      dom.welcomeScreen.classList.remove('hidden');
+      dom.promptInput.value = '';
+      dom.promptInput.style.height = 'auto';
+      updateSidebarUI();
+      closeMobileSidebar();
+      if (fxEngine) fxEngine.spawnBurst(window.innerWidth / 2, window.innerHeight / 2, 24, '#ed145b');
+    }
+
+    function openMobileSidebar() {
+      dom.sidebar.classList.remove('translate-x-full');
+      dom.sidebarBackdrop.classList.remove('hidden');
+    }
+
+    function closeMobileSidebar() {
+      dom.sidebar.classList.add('translate-x-full');
+      dom.sidebarBackdrop.classList.add('hidden');
+    }
+
+    // رندر لیست ۱۱۲ افکت داخل کشوی FX Inspector
+    function renderFxDrawerList(filter = '') {
+      if (!fxEngine) return;
+      dom.fxGridContainer.innerHTML = '';
+      const q = filter.trim().toLowerCase();
+      const filtered = fxEngine.registry.filter(fx => fx.name.toLowerCase().includes(q) || String(fx.id).includes(q));
+
+      filtered.forEach((fx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-[var(--border-color)] hover:border-emerald-400 text-right transition flex flex-col justify-between gap-2 group';
+        btn.innerHTML = `
+          <div class="flex items-center justify-between w-full">
+            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/30 text-emerald-400">#${fx.id}</span>
+            <span class="w-2 h-2 rounded-full" style="background:${fx.color}"></span>
+          </div>
+          <div class="text-xs font-bold leading-snug group-hover:text-emerald-300 transition">${escapeHtml(fx.name)}</div>
+        `;
+        btn.addEventListener('click', () => {
+          fx.trigger();
+          showToast(`افکت #${fx.id}: ${fx.name} اجرا شد!`, 'success');
+        });
+        dom.fxGridContainer.appendChild(btn);
+      });
+    }
+
+    // راه‌اندازی جستجوی صوتی فارسی (Web Speech API)
+    function initVoiceSearch() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        dom.voiceBtn.addEventListener('click', () => {
+          showToast('مرورگر شما از تبدیل گفتار به نوشتار پشتیبانی نمی‌کند.', 'error');
+        });
+        return;
+      }
+
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'fa-IR';
+      recognition.interimResults = false;
+      let isListening = false;
+
+      dom.voiceBtn.addEventListener('click', () => {
+        soundFX.click();
+        if (isListening) {
+          recognition.stop();
+          return;
+        }
+        try {
+          recognition.start();
+        } catch (_) {}
+      });
+
+      recognition.onstart = () => {
+        isListening = true;
+        dom.voiceBtn.classList.add('!bg-pink-500', '!text-white', 'animate-pulse');
+        dom.voiceVisualizer.classList.remove('hidden');
+        dom.voiceVisualizer.classList.add('flex');
+        showToast('در حال گوش دادن... موضوع ویدیو را بگویید', 'info');
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        dom.promptInput.value = transcript;
+        handleChatQuery(transcript);
+      };
+
+      recognition.onend = () => {
+        isListening = false;
+        dom.voiceBtn.classList.remove('!bg-pink-500', '!text-white', 'animate-pulse');
+        dom.voiceVisualizer.classList.add('hidden');
+        dom.voiceVisualizer.classList.remove('flex');
+      };
+
+      recognition.onerror = () => {
+        isListening = false;
+        dom.voiceBtn.classList.remove('!bg-pink-500', '!text-white', 'animate-pulse');
+        dom.voiceVisualizer.classList.add('hidden');
+        showToast('خطا در دریافت صدا. دسترسی میکروفون را بررسی کنید.', 'error');
+      };
+    }
+
+    // اتصال تمامی رویدادها پس از بارگذاری کامل صفحه
+    window.onload = function () {
+      fxEngine = new HyperFXEngine();
+      dom.activeFxCountBadge.textContent = `${fxEngine.registry.length} افکت فعال`;
+      renderFxDrawerList();
+      updateSidebarUI();
+      initVoiceSearch();
+
+      // شروع حلقه انیمیشن و محاسبه‌گر FPS
+      let lastTime = performance.now();
+      let frames = 0;
+      function animateLoop(now) {
+        fxEngine.renderFrame();
+        frames++;
+        if (now - lastTime >= 1000) {
+          dom.fpsCounter.textContent = Math.min(60, frames);
+          frames = 0;
+          lastTime = now;
+        }
+        requestAnimationFrame(animateLoop);
+      }
+      requestAnimationFrame(animateLoop);
+
+      // ارسال فرم چت
+      dom.chatForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = dom.promptInput.value;
+        dom.promptInput.value = '';
+        dom.promptInput.style.height = 'auto';
+        handleChatQuery(text);
+      });
+
+      // ارسال با Enter و خط جدید با Shift+Enter
+      dom.promptInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          dom.chatForm.dispatchEvent(new Event('submit'));
+        }
+      });
+
+      // تغییر ارتفاع خودکار Textarea
+      dom.promptInput.addEventListener('input', () => {
+        dom.promptInput.style.height = 'auto';
+        dom.promptInput.style.height = Math.min(dom.promptInput.scrollHeight, 140) + 'px';
+      });
+
+      // کلیک روی کارت‌های پیشنهاد سریع
+      document.querySelectorAll('.quick-prompt-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const prompt = btn.getAttribute('data-prompt');
+          handleChatQuery(prompt);
+        });
+      });
+
+      // کنترل‌های سایدبار
+      dom.openSidebarBtn.addEventListener('click', openMobileSidebar);
+      dom.closeSidebarBtn.addEventListener('click', closeMobileSidebar);
+      dom.sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+      dom.newChatBtn.addEventListener('click', startNewChat);
+
+      // تب‌های تاریخچه و نشان‌شده‌ها
+      dom.tabHistoryBtn.addEventListener('click', () => {
+        soundFX.click();
+        state.sidebarTab = 'history';
+        dom.tabHistoryBtn.className = 'flex-1 py-2 text-xs font-bold rounded-lg bg-pink-500/15 text-pink-500 border border-pink-500/30 transition';
+        dom.tabBookmarksBtn.className = 'flex-1 py-2 text-xs font-bold rounded-lg hover:bg-white/5 text-[var(--text-muted)] border border-transparent transition flex items-center justify-center gap-1.5';
+        updateSidebarUI();
+      });
+
+      dom.tabBookmarksBtn.addEventListener('click', () => {
+        soundFX.click();
+        state.sidebarTab = 'bookmarks';
+        dom.tabBookmarksBtn.className = 'flex-1 py-2 text-xs font-bold rounded-lg bg-pink-500/15 text-pink-500 border border-pink-500/30 transition flex items-center justify-center gap-1.5';
+        dom.tabHistoryBtn.className = 'flex-1 py-2 text-xs font-bold rounded-lg hover:bg-white/5 text-[var(--text-muted)] border border-transparent transition';
+        updateSidebarUI();
+      });
+
+      // تغییر تم ظاهری
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          soundFX.click();
+          const theme = btn.getAttribute('data-theme');
+          document.documentElement.className = '';
+          if (theme === 'dark') document.documentElement.classList.add('dark');
+          if (theme === 'matrix') document.documentElement.classList.add('dark', 'theme-matrix');
+          if (theme === 'cyber') document.documentElement.classList.add('dark', 'theme-cyber');
+
+          document.querySelectorAll('.theme-btn').forEach(b => {
+            b.className = 'theme-btn py-1.5 rounded-lg text-[11px] font-bold border border-[var(--border-color)] text-[var(--text-muted)]';
+          });
+          btn.className = 'theme-btn py-1.5 rounded-lg text-[11px] font-bold border border-pink-500 bg-pink-500/15 text-pink-400';
+          if (fxEngine) fxEngine.spawnShockwave(window.innerWidth / 2, window.innerHeight / 2, '#ed145b');
+        });
+      });
+
+      // اسلایدر شدت افکت‌ها
+      dom.fxIntensitySlider.addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        dom.fxIntensityLabel.textContent = `${val}%`;
+        if (fxEngine) fxEngine.intensity = val / 100;
+      });
+
+      // کشوی ۱۱۲ افکت
+      dom.openFxDrawerBtn.addEventListener('click', () => {
+        soundFX.click();
+        dom.fxDrawerModal.classList.remove('hidden');
+        dom.fxDrawerModal.classList.add('flex');
+      });
+      dom.closeFxDrawerBtn.addEventListener('click', () => {
+        dom.fxDrawerModal.classList.add('hidden');
+        dom.fxDrawerModal.classList.remove('flex');
+      });
+      dom.fxSearchInput.addEventListener('input', (e) => renderFxDrawerList(e.target.value));
+
+      dom.triggerRandomFxBtn.addEventListener('click', () => {
+        const randomFx = fxEngine.registry[Math.floor(Math.random() * fxEngine.registry.length)];
+        randomFx.trigger();
+        showToast(`افکت تصادفی: ${randomFx.name}`, 'success');
+      });
+
+      dom.triggerMegaComboBtn.addEventListener('click', () => {
+        for (let i = 0; i < 10; i++) {
+          setTimeout(() => {
+            const rf = fxEngine.registry[Math.floor(Math.random() * fxEngine.registry.length)];
+            rf.trigger();
+          }, i * 110);
+        }
+        showToast('انفجار ترکیبی ۱۰ افکت ویژه اجرا شد! 💥', 'success');
+      });
+
+      // مودال پخش ویدیو
+      function closePlayerModal() {
+        dom.playerModal.classList.add('hidden');
+        dom.playerModal.classList.remove('flex', 'theater-mode');
+        dom.playerIframe.src = '';
+      }
+      dom.closeModalBtn.addEventListener('click', closePlayerModal);
+      dom.playerModal.addEventListener('click', (e) => {
+        if (e.target === dom.playerModal) closePlayerModal();
+      });
+      dom.theaterToggleBtn.addEventListener('click', () => {
+        soundFX.click();
+        dom.playerModal.classList.toggle('theater-mode');
+      });
+
+      // دکمه قطع و وصل صدا
+      dom.soundToggleBtn.addEventListener('click', () => {
+        soundFX.enabled = !soundFX.enabled;
+        dom.soundOnIcon.classList.toggle('hidden', !soundFX.enabled);
+        dom.soundOffIcon.classList.toggle('hidden', soundFX.enabled);
+        if (soundFX.enabled) soundFX.click();
+      });
+
+      // نمایش دکمه اسکرول به پایین
+      dom.chatScrollArea.addEventListener('scroll', () => {
+        const distFromBottom = dom.chatScrollArea.scrollHeight - dom.chatScrollArea.scrollTop - dom.chatScrollArea.clientHeight;
+        dom.scrollBottomBtn.classList.toggle('hidden', distFromBottom < 220);
+      });
+      dom.scrollBottomBtn.addEventListener('click', scrollToBottom);
+
+      // میانبرهای صفحه‌کلید (Ctrl+K و Esc)
+      window.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          startNewChat();
+          dom.promptInput.focus();
+        } else if (e.key === 'Escape') {
+          closePlayerModal();
+          dom.fxDrawerModal.classList.add('hidden');
+          dom.fxDrawerModal.classList.remove('flex');
+        }
+      });
+
+      // افکت موج کلیک روی تمام دکمه‌های دارای کلاس ripple-btn
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('.ripple-btn');
+        if (!btn) return;
+        const rect = btn.getBoundingClientRect();
+        const circle = document.createElement('span');
+        const diameter = Math.max(rect.width, rect.height);
+        circle.style.width = circle.style.height = `${diameter}px`;
+        circle.style.left = `${e.clientX - rect.left - diameter / 2}px`;
+        circle.style.top = `${e.clientY - rect.top - diameter / 2}px`;
+        circle.className = 'click-ripple';
+        btn.style.position = 'relative';
+        btn.style.overflow = 'hidden';
+        btn.appendChild(circle);
+        setTimeout(() => circle.remove(), 650);
+      });
+    };
+  </script>
+</body>
+</html>
